@@ -48,6 +48,8 @@ const growStat = (base, growth, lvl) => {
 ```
 *Note: This formula handles the "back-loaded" stat growth found in modern League of Legends.*
 
+**Adaptive Force** (shards and Conqueror) is resolved after item stats are summed: 1 point gives 0.6 AD if item AD is at least item AP, otherwise 1 AP.
+
 ### 🛠️ Tech Stack
 -   **Framework**: React 19
 -   **Build Tool**: Vite 8
