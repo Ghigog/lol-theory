@@ -48,6 +48,8 @@ const growStat = (base, growth, lvl) => {
 ```
 *Note: This formula handles the "back-loaded" stat growth found in modern League of Legends.*
 
+**Adaptive Force** (shards and Conqueror) is resolved after item stats are summed: 1 point gives 0.6 AD or 1 AP, whichever bonus stat is higher. Ties, including no items, use the champion's own type from `src/adaptiveTypes.js`. Item passives don't count towards the choice, except Rabadon's and Sterak's.
+
 ### 🛠️ Tech Stack
 -   **Framework**: React 19
 -   **Build Tool**: Vite 8

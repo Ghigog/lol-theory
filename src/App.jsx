@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import ProgressiveFlowchart from "./components/ProgressiveFlowchart";
 import { generateFlowchartFromEquipped, validateFlowchart } from "./flowchartUtils";
+import { ADAPTIVE_AP_CHAMPIONS } from "./adaptiveTypes";
 import "./App.css";
 
 const DDR = "https://ddragon.leagueoflegends.com";
@@ -342,17 +343,6 @@ export default function App() {
       rBon.adaptive += conqAF;
     }
 
-    // Adaptive Force resolution
-    // 1 Adaptive Force = 0.6 AD or 1 AP. If bonus AD >= bonus AP, it becomes AD.
-    if (rBon.adaptive > 0) {
-      if (bon.ad >= bon.ap) {
-        rBon.ad += rBon.adaptive * 0.6;
-      } else {
-        rBon.ap += rBon.adaptive;
-      }
-    }
-
-
     equipped.forEach(item => {
       if (!item?.stats) return;
       const st = item.stats;
@@ -378,6 +368,26 @@ export default function App() {
       if (st.PercentMagicPenetrationMod) bon.magpenpct += st.PercentMagicPenetrationMod;
       if (st.PercentOmnivampMod)    bon.omnivamp     += st.PercentOmnivampMod;
     });
+
+    // Adaptive Force resolution
+    // 1 Adaptive Force = 0.6 AD or 1 AP, whichever bonus stat is higher. Ties use the champion's own type.
+    // Item passives don't count towards the choice, except Rabadon's (ap_pct) and Sterak's (ad_from_base_ad_pct).
+    // Must run after item stats are summed, and before passives that scale with rune AP (Rabadon's).
+    if (rBon.adaptive > 0) {
+      let adaptAD = bon.ad;
+      let adaptAP = bon.ap;
+      equipped.forEach(item => {
+        const adv = item && ADVANCED_PASSIVES[item.itemId];
+        if (adv?.ap_pct)              adaptAP += bon.ap * adv.ap_pct;
+        if (adv?.ad_from_base_ad_pct) adaptAD += base.ad * adv.ad_from_base_ad_pct;
+      });
+      const toAD = adaptAD === adaptAP ? !ADAPTIVE_AP_CHAMPIONS.has(champDetail.id) : adaptAD > adaptAP;
+      if (toAD) {
+        rBon.ad += rBon.adaptive * 0.6;
+      } else {
+        rBon.ap += rBon.adaptive;
+      }
+    }
 
     const scal = { hp:0, hpregen:0, mp:0, mpregen:0, ad:0, ap:0, armor:0, mr:0, attackspeed:0, critchance:0, lifesteal:0, movespeed:0, range:0, abilityhaste:0, tenacity:0, lethality:0, armorpen:0, magpenflat:0, magpenpct:0, omnivamp:0 };
     const trig = { hp:0, hpregen:0, mp:0, mpregen:0, ad:0, ap:0, armor:0, mr:0, attackspeed:0, critchance:0, lifesteal:0, movespeed:0, range:0, abilityhaste:0, tenacity:0, lethality:0, armorpen:0, magpenflat:0, magpenpct:0, omnivamp:0 };
