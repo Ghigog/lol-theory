@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import ProgressiveFlowchart from "./components/ProgressiveFlowchart";
 import { generateFlowchartFromEquipped, validateFlowchart } from "./flowchartUtils";
+import { ADAPTIVE_AP_CHAMPIONS } from "./adaptiveTypes";
 import "./App.css";
 
 const DDR = "https://ddragon.leagueoflegends.com";
@@ -369,10 +370,19 @@ export default function App() {
     });
 
     // Adaptive Force resolution
-    // 1 Adaptive Force = 0.6 AD or 1 AP. If bonus AD >= bonus AP, it becomes AD.
+    // 1 Adaptive Force = 0.6 AD or 1 AP, whichever bonus stat is higher. Ties use the champion's own type.
+    // Item passives don't count towards the choice, except Rabadon's (ap_pct) and Sterak's (ad_from_base_ad_pct).
     // Must run after item stats are summed, and before passives that scale with rune AP (Rabadon's).
     if (rBon.adaptive > 0) {
-      if (bon.ad >= bon.ap) {
+      let adaptAD = bon.ad;
+      let adaptAP = bon.ap;
+      equipped.forEach(item => {
+        const adv = item && ADVANCED_PASSIVES[item.itemId];
+        if (adv?.ap_pct)              adaptAP += bon.ap * adv.ap_pct;
+        if (adv?.ad_from_base_ad_pct) adaptAD += base.ad * adv.ad_from_base_ad_pct;
+      });
+      const toAD = adaptAD === adaptAP ? !ADAPTIVE_AP_CHAMPIONS.has(champDetail.id) : adaptAD > adaptAP;
+      if (toAD) {
         rBon.ad += rBon.adaptive * 0.6;
       } else {
         rBon.ap += rBon.adaptive;
